@@ -1,0 +1,16 @@
+{
+  "name": "freeze-pan-training-bench",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Freeze Pan training bench: real first chills, non-dominated separation orders, reconciled ledgers, and shared-seal melt-cup stations.",
+  "scripts": {
+    "serve": "python3 -m http.server 8000",
+    "test": "node --test test/pan.test.mjs test/bench-flow.test.mjs",
+    "canonical": "node scripts/canonical-run.mjs",
+    "e2e": "python3 verify/e2e_flow.py",
+    "verify-downloads": "node scripts/verify-downloads.mjs /tmp/fp-e2e/dl"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

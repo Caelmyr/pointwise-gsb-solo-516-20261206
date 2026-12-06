@@ -1,32 +1,50 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Freeze Pan</title><link rel="stylesheet" href="pan.css"><script type="module" src="src/app.mjs"></script></head>
+<title>Freeze Pan</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23164667'/%3E%3Cpath d='M3 10h10v3H3z' fill='%231f839b'/%3E%3Cpath d='M3 5h10v5H3z' fill='%23c2e6f2'/%3E%3C/svg%3E"><link rel="stylesheet" href="pan.css"><script type="module" src="src/app.mjs"></script></head>
 <body><main>
   <header class="mast"><h1>Freeze Pan</h1><p>Freeze, separate, and test two melt cuts from the same cake.</p></header>
   <div class="workbench">
     <section class="panel pan" aria-labelledby="pan-title">
       <div class="split"><h2 id="pan-title">Cold pan</h2><output id="stock-id"></output></div>
       <div class="flow"><label>Original charge<select id="stock"><option value="dune">Dune</option><option value="shoal">Shoal</option></select></label><button id="mount" class="light">Mount charge</button><button id="first">Run first chill to −3</button></div>
+      <div id="charge-ledger" class="ledger" aria-label="Both equal-mass original charges and their real first chill records"></div>
       <figure><canvas id="phase" width="320" height="166" aria-label="Actual frozen and liquid mass by pan phase"></canvas><figcaption id="phase-note"></figcaption></figure>
-      <div class="flow"><button id="old" class="light">Download temperature PNG</button><button id="image" class="light">Download phase PNG</button><button id="phase-csv" class="light">Export phase CSV</button></div>
-      <div class="scroll"><table aria-label="Physical pan phase and energy"><thead><tr><th>Phase</th><th>Temperature</th><th>Pure ice</th><th>Brine</th><th>Salt</th><th>Thermal energy</th></tr></thead><tbody id="phase-rows"></tbody></table></div>
+      <figure><canvas id="liquidus" width="320" height="210" aria-label="Liquidus line T equals minus 40 x with actual recorded points"></canvas><figcaption>Training-plate liquidus <strong>T = −40x</strong> (x = mother-liquor salt mass fraction); points follow the actual ice–brine phases.</figcaption></figure>
+      <div class="flow"><button id="old" class="light">Download temperature PNG</button><button id="image" class="light">Download phase PNG</button><button id="liquidus-png" class="light">Download liquidus PNG</button><button id="phase-csv" class="light">Export phase CSV</button></div>
+      <div class="scroll"><table id="phase-table" aria-label="Physical pan phase and energy"><thead><tr><th>Phase</th><th>Temperature</th><th>Pure ice</th><th>Brine</th><th>Salt</th><th>Thermal energy</th></tr></thead><tbody id="phase-rows"></tbody></table></div>
     </section>
     <section class="panel order" aria-labelledby="order-title">
       <h2 id="order-title">Separation order</h2>
       <div class="flow"><label>Maximum energy<input id="energy" type="number" step="0.01" min="0" value="18" required></label><label>Maximum salt fraction<input id="salt" type="number" step="0.001" min="0" value="0.014" required></label><label>Minimum recovered water<input id="water" type="number" step="0.01" min="0" value="0" required></label></div>
       <p id="options-note" aria-live="polite"></p><div id="options"></div>
-      <div class="flow"><button id="cool">Run adopted chill</button><button id="split">Separate ice cake</button></div>
+      <div class="flow"><button id="auto" class="light">Countertop self-select (most clean water)</button><button id="cool">Run adopted chill</button><button id="split">Separate ice cake</button></div>
       <p id="work-state" aria-live="polite"></p><p id="cake-note"></p>
-      <div class="flow"><button id="save" class="light">Save source</button><button id="cake-csv" class="light">Export cake and runoff CSV</button><button id="seal" class="light">Download ice cake seal</button></div>
+      <div class="flow"><button id="save" class="light">Save source</button><button id="cake-csv" class="light">Export cake and runoff CSV</button><button id="ledger-csv" class="light">Export energy &amp; brine ledger CSV</button><button id="seal" class="light">Download ice cake seal</button></div>
     </section>
     <section class="panel receipt" aria-labelledby="receiver-title">
       <div class="split"><h2 id="receiver-title">Melt receiver</h2><output id="verdict" aria-live="polite"></output></div>
       <p id="station-note"></p>
+      <p id="first-failure" class="failure-line" aria-live="polite"></p>
       <div class="flow"><label>Melt table<select id="station"><option value="even">Even cups</option><option value="pockets">Pockets first</option><option value="hood">Hooded cups</option></select></label><button id="arm" class="light">Set melt table</button><button id="cup">Collect next cup</button></div>
-      <div class="scroll"><table aria-label="Actual local fraction and salt readings"><thead><tr><th>Cup</th><th>Ice water</th><th>Pocket liquid</th><th>Local salt</th><th>Mass</th><th>Salt fraction</th></tr></thead><tbody id="cup-rows"></tbody></table></div>
+      <p class="station-key">Station cuts on the shared seal — Even cups 匀融杯: each cup takes ½ ice and ½ entrained liquor; Pockets first 夹液先出杯: cup 1 takes 25% ice / 75% liquor, cup 2 takes the rest; Hooded cups 覆盖台: cup 1 follows the even cut, cup 2 stays covered and unread.</p>
+      <div class="scroll"><table aria-label="Actual local fraction and salt readings"><thead><tr><th>Cup</th><th>Ice water</th><th>Pocket liquid</th><th>Local salt</th><th>Mass</th><th>Salt fraction</th><th>Reading state</th></tr></thead><tbody id="cup-rows"></tbody></table></div>
       <div class="flow"><button id="receiver-save" class="light">Save receiver</button><button id="receiver-csv" class="light">Export local cup CSV</button></div>
     </section>
-    <section class="panel transfer"><label>Open a source, seal, or receiver file<input id="open" type="file" accept=".json,application/json"></label><p id="status" role="status" aria-live="polite"></p></section>
+    <section class="panel transfer">
+      <h2>Open a source, seal, or receiver file (another page / reopen)</h2>
+      <label>Open a source, seal, or receiver file<input id="open" type="file" accept=".json,application/json"></label>
+      <p id="status" role="status" aria-live="polite"></p>
+      <details class="runbook">
+        <summary>Canonical bench runbook (the two old-temperature charges → shared handover seal)</summary>
+        <ol>
+          <li>Mount <strong>Dune</strong> (mass 10, salt 0.50) → <em>Run first chill to −3</em> → download temperature PNG, phase PNG and source/phase CSV; <em>Save source file</em> for the Dune first-chill record.</li>
+          <li>Mount <strong>Shoal</strong> (mass 10, salt 0.80) → real first chill to −3 (no ice yet) → export its own temperature PNG (same temperature bytes), phase PNG and source table.</li>
+          <li>On another page open the saved Dune source; set limits <strong>energy 16 · salt 0.006 · water 0</strong>; adopt <strong>−6° · Press screen</strong>; <em>Run adopted chill</em>; <em>Save source file</em>; reopen that cooled file; then <em>Separate ice cake</em> and <em>Download ice cake seal</em>.</li>
+          <li>Check the infeasible order <strong>energy 12 · salt 0.006 · water 6.8</strong>: zero arrangements; the Dune first-chill source must still save and reopen unchanged.</li>
+          <li>From the one −6° press seal: arm <strong>Even cups</strong>, collect cup 1, save receiver; arm <strong>Pockets first</strong>, collect cup 1, save; arm <strong>Hooded cups</strong>, collect cup 1, save. On separate pages reopen each saved first-cup record and collect cup 2 (or leave the hooded second cup covered/pending).</li>
+        </ol>
+      </details>
+    </section>
   </div>
 </main></body></html>

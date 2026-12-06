@@ -47,6 +47,24 @@ export function adopt(run, temperature, screen) {
   return { ...run, setup: { temperature, screen } };
 }
 
+// The countertop picks one executable non-dominated arrangement itself:
+// largest recoverable clean water first (the prompt compares lower cost and
+// more water), then lower total energy, then the colder detent.
+export function recommend(planResult) {
+  const frontier = planResult?.frontier ?? [];
+  if (!frontier.length) return null;
+  return [...frontier].sort((a, b) =>
+    (b.water - a.water) || (a.energy - b.energy) || (a.temperature - b.temperature))[0];
+}
+
+export function selfSelect(run, limits = run.limits) {
+  if (!run.first || run.key !== 'dune') throw new Error('Use the actual first chill of Dune.');
+  const result = plans(run, limits);
+  const choice = recommend(result);
+  if (!choice) throw new Error('No arrangement meets the three limits; the recorded first chill stays available.');
+  return adopt(updateLimits(run, limits), choice.temperature, choice.screen);
+}
+
 export function coolSelected(run) {
   if (run.afterCooling || !run.setup) throw new Error('Adopt an unstarted cooling arrangement first.');
   const phase = equilibrium(run.key, run.setup.temperature);
